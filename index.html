@@ -3,40 +3,103 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shadow | Observing the Unexplainable</title>
+    <title>SHADOW | Paranormal Observation Log</title>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Noto+Sans+JP:wght@300;400;700&family=Space+Mono&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Zen+Old+Mincho:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     
     <!-- Three.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <style>
         :root {
-            --bg-dark: #0a0a0b;
-            --accent-glow: #00ffcc;
-            --text-main: #e0e0e0;
-            --text-dim: #999999;
-            --glass-bg: rgba(20, 20, 25, 0.8);
+            --bg-deep: #020202;
+            --text-primary: #e0e0e0;
+            --text-dim: #5c5c5c;
+            --accent-cyan: #00ffcc;
+            --accent-red: #ff3333;
+            --glass-panel: rgba(10, 15, 13, 0.6);
+            --border-faint: rgba(255, 255, 255, 0.08);
+            --font-mincho: 'Zen Old Mincho', serif;
+            --font-mono: 'Share Tech Mono', monospace;
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            cursor: none; /* カスタムカーソルのため非表示 */
         }
 
         body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-primary);
+            font-family: var(--font-mincho);
             overflow-x: hidden;
-            line-height: 1.6;
+            line-height: 1.8;
+            font-feature-settings: "palt";
         }
 
-        /* 背景Canvas */
+        /* --- Custom Cursor --- */
+        #cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--accent-cyan);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 9999;
+            transition: width 0.3s, height 0.3s, background 0.3s;
+            mix-blend-mode: difference;
+        }
+        #cursor::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: var(--accent-cyan);
+            transform: translate(-50%, -50%);
+        }
+        body.hovered #cursor {
+            width: 60px;
+            height: 60px;
+            background: rgba(0, 255, 204, 0.1);
+            border-color: transparent;
+        }
+
+        /* --- Noise & Scanlines Overlay --- */
+        .overlay-noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9000;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+        
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+            background-size: 100% 4px;
+            z-index: 9001;
+            pointer-events: none;
+        }
+
+        /* --- Background Canvas --- */
         #canvas-container {
             position: fixed;
             top: 0;
@@ -44,251 +107,493 @@
             width: 100%;
             height: 100%;
             z-index: -1;
-            background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a0b 100%);
+            /* ビネット効果 */
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
         }
 
-        /* メインコンテンツ */
+        /* --- Layout --- */
         main {
             position: relative;
-            z-index: 1;
-            max-width: 900px;
+            z-index: 10;
+            max-width: 1000px;
             margin: 0 auto;
-            padding: 100px 20px;
+            padding: 120px 40px;
         }
 
+        /* --- Typography & Header --- */
         header {
-            text-align: center;
-            margin-bottom: 120px;
+            margin-bottom: 160px;
+            position: relative;
+            border-bottom: 1px solid var(--border-faint);
+            padding-bottom: 60px;
         }
 
-        h1 {
-            font-family: 'Cinzel', serif;
-            font-size: clamp(3rem, 10vw, 5rem);
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            margin-bottom: 10px;
-            background: linear-gradient(to bottom, #fff, #555);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            opacity: 0.9;
-        }
-
-        .tagline {
-            font-family: 'Space Mono', monospace;
-            font-size: 1.1rem;
-            color: var(--accent-glow);
+        .header-meta {
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            font-size: 0.8rem;
             letter-spacing: 0.1em;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
             opacity: 0.8;
         }
 
-        /* セクションスタイル */
-        section {
-            background: var(--glass-bg);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            padding: 40px;
-            border-radius: 4px;
-            margin-bottom: 60px;
+        h1 {
+            font-family: var(--font-mincho);
+            font-size: clamp(4rem, 10vw, 8rem);
+            font-weight: 900;
+            line-height: 0.9;
+            letter-spacing: 0.05em;
+            margin-bottom: 20px;
             position: relative;
+            color: #fff;
+            mix-blend-mode: overlay;
+        }
+        
+        /* 縦書きのサブタイトル */
+        .vertical-tagline {
+            position: absolute;
+            right: 0;
+            top: 20px;
+            writing-mode: vertical-rl;
+            font-size: 1.2rem;
+            letter-spacing: 0.5em;
+            color: var(--text-dim);
+            height: 200px;
+            border-right: 1px solid var(--accent-red);
+            padding-right: 15px;
         }
 
-        section::before {
+        /* --- Case Files Section --- */
+        .case-file {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 60px;
+            margin-bottom: 150px;
+            position: relative;
+        }
+        
+        .case-file:nth-child(even) {
+            grid-template-columns: 1.5fr 1fr;
+        }
+        
+        .case-file:nth-child(even) .visual-area {
+            order: 2;
+        }
+
+        /* Visual Area (Images) */
+        .visual-area {
+            position: relative;
+            perspective: 1000px;
+        }
+
+        .img-container {
+            width: 100%;
+            height: 400px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border-faint);
+            transition: transform 0.6s cubic-bezier(0.2, 1, 0.3, 1);
+        }
+
+        .img-container::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
-            width: 2px;
+            width: 100%;
             height: 100%;
-            background: var(--accent-glow);
-            box-shadow: 0 0 15px var(--accent-glow);
+            background: rgba(0, 255, 204, 0.1);
+            mix-blend-mode: overlay;
+            z-index: 2;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .case-file:hover .img-container::before {
+            opacity: 1;
+        }
+
+        .img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(100%) contrast(1.2) brightness(0.8);
+            transition: all 0.8s ease;
+        }
+
+        .case-file:hover .img-container img {
+            filter: grayscale(0%) contrast(1.1);
+            transform: scale(1.05);
+        }
+
+        /* Data Overlay on Images */
+        .img-data {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--accent-cyan);
+            z-index: 5;
+            background: rgba(0,0,0,0.7);
+            padding: 2px 8px;
+            backdrop-filter: blur(4px);
+        }
+
+        /* Text Area */
+        .text-area {
+            padding-top: 20px;
+            position: relative;
+        }
+
+        .case-id {
+            font-family: var(--font-mono);
+            color: var(--accent-red);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            display: block;
         }
 
         h2 {
-            font-family: 'Cinzel', serif;
-            font-size: 1.5rem;
+            font-size: 2.5rem;
             margin-bottom: 30px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            color: #fff;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            position: relative;
+            display: inline-block;
         }
 
-        h2 span {
+        h2::after {
+            content: attr(data-en);
+            position: absolute;
+            top: -1.5rem;
+            left: 0;
+            font-family: var(--font-mono);
             font-size: 0.8rem;
-            color: var(--accent-glow);
-            font-family: 'Space Mono', monospace;
+            color: var(--text-dim);
+            letter-spacing: 0.05em;
+            opacity: 0.5;
         }
 
-        /* 好きなものリスト */
-        .interest-item {
-            margin-bottom: 40px;
+        p {
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1rem;
+            text-align: justify;
         }
 
-        .interest-item:last-child {
-            margin-bottom: 0;
+        .analysis-box {
+            border-top: 1px solid var(--border-faint);
+            border-bottom: 1px solid var(--border-faint);
+            padding: 20px 0;
+            margin-top: 40px;
         }
 
-        .interest-header {
-            display: flex;
-            align-items: baseline;
-            gap: 10px;
+        .analysis-label {
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            font-size: 0.75rem;
+            display: block;
             margin-bottom: 10px;
         }
 
-        .number {
-            font-family: 'Space Mono', monospace;
-            color: var(--accent-glow);
-            font-size: 1.2rem;
-        }
-
-        .title {
-            font-weight: 700;
-            font-size: 1.2rem;
-            color: #fff;
-        }
-
-        .description {
-            color: var(--text-dim);
-            padding-left: 30px;
-            font-size: 0.95rem;
-        }
-
-        .observation-log {
-            margin-top: 15px;
-            padding: 15px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 4px;
+        .analysis-text {
             font-size: 0.9rem;
-            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ddd;
+            font-family: var(--font-mincho);
+            letter-spacing: 0.05em;
         }
 
+        /* --- Footer --- */
         footer {
+            margin-top: 100px;
+            border-top: 1px solid var(--border-faint);
+            padding: 80px 0;
             text-align: center;
-            padding: 50px 0;
-            color: var(--text-dim);
-            font-family: 'Space Mono', monospace;
+            font-family: var(--font-mono);
             font-size: 0.8rem;
+            color: var(--text-dim);
+            position: relative;
+        }
+        
+        .footer-logo {
+            font-size: 2rem;
+            font-family: var(--font-mincho);
+            color: #fff;
+            margin-bottom: 20px;
+            display: block;
         }
 
-        /* レスポンシブ対応 */
-        @media (max-width: 600px) {
-            section {
-                padding: 25px;
+        /* --- Responsive --- */
+        @media (max-width: 768px) {
+            h1 { font-size: 3.5rem; }
+            .case-file, .case-file:nth-child(even) {
+                grid-template-columns: 1fr;
+                gap: 30px;
             }
-            .description {
-                padding-left: 0;
-                margin-top: 10px;
+            .case-file:nth-child(even) .visual-area {
+                order: 0;
             }
+            .vertical-tagline {
+                display: none;
+            }
+            main { padding: 80px 20px; }
+            #cursor { display: none; }
+            * { cursor: auto; }
+        }
+
+        /* --- Glitch Effect Keyframes --- */
+        @keyframes glitch-anim-1 {
+            0% { clip: rect(20px, 9999px, 15px, 0); transform: translate(-2px, 0); }
+            100% { clip: rect(65px, 9999px, 80px, 0); transform: translate(2px, 0); }
         }
     </style>
 </head>
 <body>
 
+    <!-- Visual Overlays -->
+    <div id="cursor"></div>
+    <div class="overlay-noise"></div>
+    <div class="scanlines"></div>
     <div id="canvas-container"></div>
 
     <main>
         <header>
-            <h1>Shadow</h1>
-            <p class="tagline">Observing the Unexplainable, Logically</p>
+            <div class="header-meta">
+                <span>SYSTEM: ONLINE</span>
+                <span>LAT: 35.6895° N / LNG: 139.6917° E</span>
+                <span>SECURE CONNECTION</span>
+            </div>
+            <h1>SHADOW<br>ARCHIVES</h1>
+            <div class="vertical-tagline">
+                不可視領域ノ観測記録
+            </div>
         </header>
 
-        <section id="about">
-            <h2><span>01</span> INTERESET</h2>
-            
-            <div class="interest-item">
-                <div class="interest-header">
-                    <span class="number">01</span>
-                    <span class="title">妖怪・民間伝承</span>
+        <!-- Case 01 -->
+        <article class="case-file hover-trigger">
+            <div class="visual-area">
+                <div class="img-container">
+                    <img src="https://images.unsplash.com/photo-1509557965875-b88c97052f0e?q=80&w=1000&auto=format&fit=crop" alt="Foggy Forest">
+                    <div class="img-data">IMG_9902.RAW // ISO 3200</div>
                 </div>
-                <div class="description">
-                    <p>信じるというより、構造を知りたい。</p>
-                    <div class="observation-log">
-                        LOG: なぜその話が生まれ、どう語り継がれたのかを考えるのが楽しい。
+            </div>
+            <div class="text-area">
+                <span class="case-id">CASE #01: FOLKLORE</span>
+                <h2 data-en="Structural Analysis of Myths">民俗学的変異</h2>
+                <p>
+                    伝承は生き物のように変異する。口伝される過程で情報は欠落し、あるいは誇張され、やがて「妖怪」という記号へ集約される。我々が恐怖するのは対象そのものではなく、その背後にある集団心理の歪みではないか。
+                </p>
+                <div class="analysis-box">
+                    <span class="analysis-label">HYPOTHESIS [仮説]</span>
+                    <div class="analysis-text">
+                        地域固有の禁忌が、外部からの介入を拒む防衛本能として怪異譚を生み出した可能性が高い。
                     </div>
                 </div>
             </div>
+        </article>
 
-            <div class="interest-item">
-                <div class="interest-header">
-                    <span class="number">02</span>
-                    <span class="title">オカルトスポット巡り</span>
-                </div>
-                <div class="description">
-                    <p>怪異よりも「状況」を見る派。</p>
-                    <div class="observation-log">
-                        LOG: 光、音、地形、人の心理——偶然が重なる瞬間に興味がある。
+        <!-- Case 02 -->
+        <article class="case-file hover-trigger">
+            <div class="text-area">
+                <span class="case-id">CASE #02: ANOMALY SPOTS</span>
+                <h2 data-en="Liminal Spaces">境界領域の歪み</h2>
+                <p>
+                    廃墟、トンネル、深夜の交差点。これらは日常と非日常の境界線（リミナルスペース）である。磁場の乱れや低周波音などの物理的要因が脳に作用し、幻覚を見せているという説だけでは説明できない事象が多発している。
+                </p>
+                <div class="analysis-box">
+                    <span class="analysis-label">FIELD RECORD [現場記録]</span>
+                    <div class="analysis-text">
+                        空間線量が局所的に上昇。電子機器の誤作動およびバッテリーの急激な消耗を確認。何かが「視ている」。
                     </div>
                 </div>
             </div>
+            <div class="visual-area">
+                <div class="img-container">
+                    <img src="https://images.unsplash.com/photo-1518335804797-024225d30900?q=80&w=1000&auto=format&fit=crop" alt="Dark Tunnel">
+                    <div class="img-data">REC 00:04:23:12 // NIGHT VISION</div>
+                </div>
+            </div>
+        </article>
 
-            <div class="interest-item">
-                <div class="interest-header">
-                    <span class="number">03</span>
-                    <span class="title">未解決事件・怪異の推理考察</span>
+        <!-- Case 03 -->
+        <article class="case-file hover-trigger">
+            <div class="visual-area">
+                <div class="img-container">
+                    <img src="https://images.unsplash.com/photo-1629814498871-3375c3f91522?q=80&w=1000&auto=format&fit=crop" alt="Abstract Papers">
+                    <div class="img-data">DOC_CLASSIFIED // REDACTED</div>
                 </div>
-                <div class="description">
-                    <p>超常現象を否定も肯定もしない。</p>
-                    <div class="observation-log">
-                        LOG: 限られた情報から、もっとも筋の通った仮説を組み立てるのが好き。
+            </div>
+            <div class="text-area">
+                <span class="case-id">CASE #03: COLD CASES</span>
+                <h2 data-en="Deductive Reasoning">論理の深淵</h2>
+                <p>
+                    「神隠し」と処理された未解決事件のファイル。物理的に不可能な状況証拠。全ての不可能を排除して残ったものが、どんなに信じがたいものであっても、それが真実である。しかし、その真実が人の理解を超えている場合、我々はどう対処すべきか。
+                </p>
+                <div class="analysis-box">
+                    <span class="analysis-label">CONCLUSION [結論]</span>
+                    <div class="analysis-text">
+                        観測者の介入自体が現象を確定させている。「シュレーディンガーの猫」的状況の具現化。
                     </div>
                 </div>
             </div>
-        </section>
+        </article>
 
         <footer>
-            &copy; <span id="year"></span> SHADOW. OBSERVATION IN PROGRESS.
+            <span class="footer-logo">SHADOW</span>
+            <p>UNAUTHORIZED ACCESS IS PROHIBITED.<br>ALL PHENOMENA ARE LOGGED IN THE ARCHIVE.</p>
+            <br>
+            <small>&copy; <span id="year"></span> ARCHIVE DIVISION.</small>
         </footer>
     </main>
 
     <script>
         document.getElementById('year').textContent = new Date().getFullYear();
 
-        // Three.js Background Animation
+        // --- Custom Cursor Logic ---
+        const cursor = document.getElementById('cursor');
+        const hoverTriggers = document.querySelectorAll('.hover-trigger, a');
+
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        hoverTriggers.forEach(trigger => {
+            trigger.addEventListener('mouseenter', () => {
+                document.body.classList.add('hovered');
+            });
+            trigger.addEventListener('mouseleave', () => {
+                document.body.classList.remove('hovered');
+            });
+        });
+
+        // --- Three.js Atmosphere (Fog & Particles & Wisps) ---
         let scene, camera, renderer, particles;
-        const particleCount = 2000;
-        let mouseX = 0, mouseY = 0;
+        const wisps = []; // 追随する火の玉たち
 
-        function init() {
+        // 3D空間におけるマウス位置（正規化座標）
+        let mouseX = 0;
+        let mouseY = 0;
+        // 実際の3D座標上のターゲット位置
+        let targetX = 0;
+        let targetY = 0;
+        
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            
             scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.z = 5;
+            // 深淵のようなフォグ
+            scene.fog = new THREE.FogExp2(0x020202, 0.002);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 2000);
+            camera.position.z = 1000;
+
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
 
-            // Particles
+            // --- 1. Multi-colored Particles ---
             const geometry = new THREE.BufferGeometry();
-            const positions = new Float32Array(particleCount * 3);
-            const velocities = new Float32Array(particleCount * 3);
+            const count = 2000;
+            const positions = [];
+            const velocities = [];
+            const colors = [];
 
-            for (let i = 0; i < particleCount * 3; i++) {
-                positions[i] = (Math.random() - 0.5) * 15;
-                velocities[i] = (Math.random() - 0.5) * 0.02;
+            // 妖艶なカラーパレット
+            const palette = [
+                new THREE.Color(0x00ffcc), // Cyan
+                new THREE.Color(0x9900ff), // Purple
+                new THREE.Color(0xff0066), // Pink/Red
+                new THREE.Color(0x0044ff)  // Deep Blue
+            ];
+
+            for (let i = 0; i < count; i++) {
+                positions.push((Math.random() * 2 - 1) * 2000);
+                positions.push((Math.random() * 2 - 1) * 2000);
+                positions.push((Math.random() * 2 - 1) * 2000);
+                
+                velocities.push(Math.random() * 0.2); 
+
+                // ランダムに色を割り当て
+                const color = palette[Math.floor(Math.random() * palette.length)];
+                colors.push(color.r, color.g, color.b);
             }
 
-            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('velocity', new THREE.Float32BufferAttribute(velocities, 1));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
             const material = new THREE.PointsMaterial({
-                color: 0x00ffcc,
-                size: 0.02,
+                size: 4,
                 transparent: true,
-                opacity: 0.5,
-                blending: THREE.AdditiveBlending
+                opacity: 0.6,
+                vertexColors: true, // 頂点カラーを有効化
+                blending: THREE.AdditiveBlending,
+                sizeAttenuation: true
             });
 
             particles = new THREE.Points(geometry, material);
             scene.add(particles);
 
-            window.addEventListener('resize', onWindowResize, false);
-            document.addEventListener('mousemove', onMouseMove, false);
+            // --- 2. Create Wisps (Fireballs) ---
+            // ぼんやり光るテクスチャをCanvasで生成
+            const spriteTexture = createGlowTexture();
+            
+            // 3つのウィスプを作成 (色違い)
+            createWisp(new THREE.Color(0xff3333), 0.05); // Red, fast
+            createWisp(new THREE.Color(0x9900ff), 0.03); // Purple, medium
+            createWisp(new THREE.Color(0x00ffcc), 0.02); // Cyan, slow
 
+            window.addEventListener('resize', onWindowResize, false);
             animate();
         }
 
-        function onMouseMove(event) {
-            mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-            mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+        // 光るテクスチャ生成関数
+        function createGlowTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const context = canvas.getContext('2d');
+            const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, 'rgba(255,255,255,1)');
+            gradient.addColorStop(0.2, 'rgba(255,255,255,0.8)');
+            gradient.addColorStop(0.5, 'rgba(255,255,255,0.2)');
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // ウィスプ生成関数
+        function createWisp(color, speed) {
+            const material = new THREE.SpriteMaterial({
+                map: createGlowTexture(),
+                color: color,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                opacity: 0.8
+            });
+            
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(100, 100, 1);
+            
+            // 光源を追加して周囲を照らす
+            const light = new THREE.PointLight(color, 1, 600);
+            sprite.add(light);
+            
+            scene.add(sprite);
+            
+            // 独自プロパティを追加
+            wisps.push({
+                mesh: sprite,
+                speed: speed,
+                angle: Math.random() * Math.PI * 2
+            });
         }
 
         function onWindowResize() {
@@ -297,32 +602,128 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         }
 
+        document.addEventListener('mousemove', (event) => {
+            // 画面中心を原点としたマウス座標 (-1 to 1 ではないが、スケーリング用)
+            mouseX = (event.clientX - window.innerWidth / 2);
+            mouseY = -(event.clientY - window.innerHeight / 2);
+        });
+
         function animate() {
             requestAnimationFrame(animate);
 
+            // マウス位置のターゲット座標を更新 (z=500あたりの平面に投影するイメージ)
+            // カメラのZ位置などを考慮して適当な係数をかける
+            targetX = mouseX * 2.5; 
+            targetY = mouseY * 2.5;
+
+            // カメラの動き（パララックス）
+            camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.02;
+            camera.position.y += (mouseY * 0.5 - camera.position.y) * 0.02;
+            camera.lookAt(scene.position);
+
+            // --- Update Particles ---
             const positions = particles.geometry.attributes.position.array;
-            
-            for (let i = 0; i < particleCount; i++) {
-                const ix = i * 3;
-                const iy = i * 3 + 1;
-                const iz = i * 3 + 2;
+            const time = Date.now() * 0.0005;
 
-                // Slow rotation/drift
-                positions[ix] += Math.sin(Date.now() * 0.001 + i) * 0.002;
-                positions[iy] += Math.cos(Date.now() * 0.001 + i) * 0.002;
+            for (let i = 0; i < positions.length; i += 3) {
+                positions[i + 1] += 0.3; // 上昇
+                // 横揺れ + 時間経過によるうねり
+                positions[i] += Math.sin(time + positions[i+1] * 0.005) * 0.5;
 
-                // Subtle mouse influence
-                positions[ix] += (mouseX * 2 - positions[ix]) * 0.01;
-                positions[iy] += (mouseY * 2 - positions[iy]) * 0.01;
+                // 範囲外リセット
+                if (positions[i + 1] > 1000) positions[i + 1] = -1000;
             }
-
             particles.geometry.attributes.position.needsUpdate = true;
-            particles.rotation.y += 0.001;
+            
+            // 粒子全体の明滅
+            particles.material.opacity = 0.4 + Math.sin(time * 1.5) * 0.1;
+
+            // --- Update Wisps ---
+            wisps.forEach((wisp, index) => {
+                // ターゲット（マウス）に向かってLerp移動
+                // Z座標はカメラの手前(800)から奥(500)の間で揺らす
+                const zTarget = 600 + Math.sin(time * 2 + index) * 100;
+                
+                wisp.mesh.position.x += (targetX - wisp.mesh.position.x) * wisp.speed;
+                wisp.mesh.position.y += (targetY - wisp.mesh.position.y) * wisp.speed;
+                wisp.mesh.position.z += (zTarget - wisp.mesh.position.z) * 0.05;
+
+                // その場でゆらゆらと周回する動きを加算
+                wisp.angle += 0.05;
+                const radius = 30 + Math.sin(time * 3) * 10;
+                wisp.mesh.position.x += Math.cos(wisp.angle + index) * 2;
+                wisp.mesh.position.y += Math.sin(wisp.angle + index) * 2;
+
+                // サイズの脈動
+                const scale = 80 + Math.sin(time * 5 + index) * 20;
+                wisp.mesh.scale.set(scale, scale, 1);
+            });
 
             renderer.render(scene, camera);
         }
 
-        window.onload = init;
+        initThree();
+
+        // --- Text Scramble Effect ---
+        class TextScramble {
+            constructor(el) {
+                this.el = el;
+                this.chars = '!<>-_\\/[]{}—=+*^?#________';
+                this.update = this.update.bind(this);
+            }
+            setText(newText) {
+                const oldText = this.el.innerText;
+                const length = Math.max(oldText.length, newText.length);
+                const promise = new Promise((resolve) => this.resolve = resolve);
+                this.queue = [];
+                for (let i = 0; i < length; i++) {
+                    const from = oldText[i] || '';
+                    const to = newText[i] || '';
+                    const start = Math.floor(Math.random() * 40);
+                    const end = start + Math.floor(Math.random() * 40);
+                    this.queue.push({ from, to, start, end });
+                }
+                cancelAnimationFrame(this.frameRequest);
+                this.frame = 0;
+                this.update();
+                return promise;
+            }
+            update() {
+                let output = '';
+                let complete = 0;
+                for (let i = 0, n = this.queue.length; i < n; i++) {
+                    let { from, to, start, end, char } = this.queue[i];
+                    if (this.frame >= end) {
+                        complete++;
+                        output += to;
+                    } else if (this.frame >= start) {
+                        if (!char || Math.random() < 0.28) {
+                            char = this.chars[Math.floor(Math.random() * this.chars.length)];
+                            this.queue[i].char = char;
+                        }
+                        output += `<span class="dud">${char}</span>`;
+                    } else {
+                        output += from;
+                    }
+                }
+                this.el.innerHTML = output;
+                if (complete === this.queue.length) {
+                    this.resolve();
+                } else {
+                    this.frameRequest = requestAnimationFrame(this.update);
+                    this.frame++;
+                }
+            }
+        }
+
+        window.addEventListener('load', () => {
+            const el = document.querySelector('h1');
+            const fx = new TextScramble(el);
+            setTimeout(() => {
+                fx.setText('SHADOW\nARCHIVES');
+            }, 500);
+        });
+
     </script>
 </body>
 </html>
